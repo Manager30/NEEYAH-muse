@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" rx="32" fill="#ecfdf5"/>
+  <circle cx="520" cy="180" r="130" fill="#a7f3d0"/>
+  <path d="M220 280c40-90 180-96 220-24 12 24 26 40 40 52l18 16c10 10 16 24 14 38l-8 54c-4 28-30 48-58 44l-119-18c-23-4-42-20-48-42l-21-75z" fill="#0f766e" opacity="0.9"/>
+  <text x="400" y="520" text-anchor="middle" font-family="Inter, sans-serif" font-size="56" fill="#065f46">Abaya Edit</text>
+</svg>

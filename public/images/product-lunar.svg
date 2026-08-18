@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none">
+  <rect width="1000" height="1000" rx="40" fill="#f8fafc"/>
+  <circle cx="520" cy="340" r="140" fill="#d9f99d"/>
+  <path d="M220 520c90-80 190-100 280-70 90 30 160 108 170 192 10 84-38 156-110 188-72 32-167 28-238-20-70-48-114-138-102-190 12-52 60-84 100-100z" fill="#a7f3d0"/>
+  <path d="M360 470c40-26 98-34 150-12" stroke="#047857" stroke-width="32" stroke-linecap="round"/>
+  <circle cx="350" cy="720" r="68" fill="#4d7c0f"/>
+  <text x="500" y="860" text-anchor="middle" font-family="Inter, sans-serif" font-size="64" fill="#14532d">Lunar Loom Tee</text>
+</svg>

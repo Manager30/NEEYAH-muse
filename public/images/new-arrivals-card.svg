@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" rx="32" fill="#ecfdf5"/>
+  <path d="M160 170c64-26 168-44 268-20 94 22 182 96 190 172" stroke="#059669" stroke-width="30" stroke-linecap="round"/>
+  <rect x="180" y="330" width="440" height="180" rx="30" fill="#10b981" opacity="0.85"/>
+  <path d="M240 390h320" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+  <path d="M240 450h220" stroke="#d1fae5" stroke-width="20" stroke-linecap="round"/>
+  <text x="400" y="545" text-anchor="middle" font-family="Inter, sans-serif" font-size="56" fill="#065f46">New Arrivals</text>
+</svg>

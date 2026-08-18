@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none">
+  <rect width="1000" height="1000" rx="40" fill="#f8fafc"/>
+  <path d="M180 520c120-100 260-130 380-90 120 40 200 140 210 250 10 110-44 200-130 244-86 44-200 38-292-18-92-56-144-162-168-286z" fill="#fce7f3"/>
+  <path d="M300 600c80-26 160-52 240-22" stroke="#be185d" stroke-width="30" stroke-linecap="round"/>
+  <path d="M320 720c90-22 180-36 260-10" stroke="#db2777" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="680" cy="700" r="94" fill="#f9a8d4" opacity="0.85"/>
+  <text x="500" y="860" text-anchor="middle" font-family="Inter, sans-serif" font-size="64" fill="#831843">Dune Draper Robe</text>
+</svg>

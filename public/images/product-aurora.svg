@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none">
+  <rect width="1000" height="1000" rx="40" fill="#f8fafc"/>
+  <path d="M300 220c80-60 250-90 380 0 80 60 110 180 90 280-20 100-90 190-180 220-90 30-200 20-275-30-70-46-120-130-125-220-6-91 25-169 110-250z" fill="#d1fae5"/>
+  <path d="M420 290c40-20 120-28 170 0" stroke="#065f46" stroke-width="30" stroke-linecap="round"/>
+  <path d="M330 420c50-20 120-32 170 0" stroke="#065f46" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="560" cy="580" r="110" fill="#ecfccb" opacity="0.9"/>
+  <text x="500" y="860" text-anchor="middle" font-family="Inter, sans-serif" font-size="64" fill="#0f766e">Aurora Atelier</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <rect width="1200" height="750" rx="40" fill="#f8fafc"/>
+  <circle cx="320" cy="220" r="130" fill="#d1fae5"/>
+  <circle cx="820" cy="180" r="90" fill="#c7d2fe"/>
+  <rect x="180" y="380" width="840" height="280" rx="36" fill="#e2e8f0"/>
+  <path d="M260 430h320v24H260zM260 478h540v24H260zM260 526h360v24H260z" fill="#94a3b8"/>
+  <path d="M760 430h180v24H760zM760 478h260v24H760z" fill="#7c3aed" opacity="0.9"/>
+  <text x="600" y="640" text-anchor="middle" font-family="Inter, sans-serif" font-size="52" fill="#0f172a">Style in Motion</text>
+</svg>
