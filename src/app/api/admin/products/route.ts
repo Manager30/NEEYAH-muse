@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getDB } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -40,9 +40,27 @@ export async function POST(req: Request) {
 
   const db = await getDB();
   const coll = (db as any).collection("products");
+
+  function slugify(input: string) {
+    return input
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  const baseSlug = slugify(name) || "product";
+  let slug = baseSlug;
+  let suffix = 2;
+  while (await coll.findOne({ slug })) {
+    slug = baseSlug + "-" + suffix;
+    suffix++;
+  }
+
   const now = new Date().toISOString();
   const product = {
     name,
+    slug,
     price: Number(price),
     description: description || "",
     stock: Number(stock) || 0,
