@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
 import { getDB } from "./db";
 
+interface RateLimitDocument {
+  _id: string;
+  count: number;
+  expiresAt: Date;
+}
+
 type RateLimitInput = {
   scope: string;
   identifier: string;
@@ -17,7 +23,10 @@ export async function allowRateLimit({ scope, identifier, limit, windowMs }: Rat
   const windowStart = Math.floor(now / windowMs);
   const id = digest(`${scope}:${identifier}:${windowStart}`);
   const expiresAt = new Date((windowStart + 2) * windowMs);
-  const collection = (await getDB()).collection("requestRateLimits");
+
+  const db = await getDB();
+  const collection = db.collection<RateLimitDocument>("requestRateLimits");
+
   await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
   try {
