@@ -2,15 +2,11 @@
 
 :root {
   --background: #f7f5f2; /* cream */
-  --foreground: #0b0b0b; /* charcoal */
+  --foreground: #17251e; /* high-contrast evergreen charcoal */
   --accent: #065f46; /* deep emerald */
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #070707;
-    --foreground: #f3f3f3;
-  }
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-sans: Arial, "Helvetica Neue", sans-serif;
+  color-scheme: light;
 }
 
 body {
@@ -24,6 +20,18 @@ body {
     Roboto,
     "Helvetica Neue",
     Arial;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  color: #17251e;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #58655d;
+  opacity: 1;
 }
 
 h1,

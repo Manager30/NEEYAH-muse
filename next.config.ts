@@ -6,16 +6,11 @@ const nextConfig: NextConfig = {
     root: path.resolve(__dirname),
   },
   images: {
-    domains: ["images.unsplash.com", "i.pinimg.com", "i.redd.it", "pbs.twimg.com"],
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      {
-        protocol: "https",
-        hostname: "i.pinimg.com",
-      },
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "i.pinimg.com" },
+      { protocol: "https", hostname: "i.redd.it" },
+      { protocol: "https", hostname: "pbs.twimg.com" },
     ],
   },
 };

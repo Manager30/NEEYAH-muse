@@ -4,9 +4,15 @@ import Footer from "@/components/Footer";
 import Image from "next/image";
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
-import AddToCartButton from "@/components/AddToCartButton";
+import ProductPurchaseActions from "@/components/ProductPurchaseActions";
+import WishlistButton from "@/components/WishlistButton";
+import BackNavigation from "@/components/BackNavigation";
 
 export const dynamicParams = true;
+
+function formatNaira(price: number) {
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(price);
+}
 
 export default async function ProductPage({
   params,
@@ -39,7 +45,16 @@ export default async function ProductPage({
     );
   }
 
-  const stockLevel = product.variants?.[0]?.stock ?? product.stock ?? 0;
+  const stockLevel = product.variants?.length
+    ? product.variants.reduce((sum, variant) => sum + variant.stock, 0)
+    : product.stock ?? 0;
+  const availableSizes = [...new Set(product.variants?.map((variant) => variant.size).filter((size): size is string => Boolean(size)) ?? [])];
+  const productDetails = [
+    { label: "Brand", value: product.brand?.trim() || "NEEYAH Muse" },
+    { label: "Category", value: category?.name || product.category.replaceAll("-", " ") || "Fashion" },
+    { label: "SKU", value: product.variants?.find((variant) => variant.sku)?.sku || "—" },
+    { label: "Available Sizes", value: availableSizes.length ? availableSizes.join(" / ") : "One Size" },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -47,12 +62,7 @@ export default async function ProductPage({
 
       <main className="flex-1">
         <div className="mx-auto max-w-6xl px-6 py-10">
-          <Link
-            href={`/categories/${product.category}`}
-            className="text-sm text-zinc-600 hover:text-black"
-          >
-            &larr; {category?.name}
-          </Link>
+          <BackNavigation fallback={`/categories/${product.category}`} label={`Back to ${category?.name || "collection"}`} />
 
           <div className="grid gap-8 lg:grid-cols-2 mt-8">
             <div className="aspect-4/5 bg-zinc-100 overflow-hidden rounded-lg">
@@ -74,10 +84,10 @@ export default async function ProductPage({
               </h1>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-4">
                 <div>
-                  <div className="text-2xl font-semibold">${product.price}</div>
+                  <div className="text-2xl font-semibold">{formatNaira(product.price)}</div>
                   {product.compareAtPrice && (
                     <div className="text-sm text-zinc-500 line-through">
-                      ${product.compareAtPrice}
+                      {formatNaira(product.compareAtPrice)}
                     </div>
                   )}
                 </div>
@@ -86,63 +96,32 @@ export default async function ProductPage({
                 </div>
               </div>
 
-              <p className="text-zinc-600 mb-6">{product.description}</p>
+              {product.description ? <p className="mb-6 text-base leading-7 text-[#34443b]">{product.description}</p> : null}
 
-              <div className="mb-6 rounded-3xl border border-zinc-200 bg-zinc-50 p-5">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <p className="text-sm font-semibold text-zinc-700">Brand</p>
-                    <p className="text-sm text-zinc-600">{product.brand}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-zinc-700">Category</p>
-                    <p className="text-sm text-zinc-600">{category?.name}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-zinc-700">SKU</p>
-                    <p className="text-sm text-zinc-600">
-                      {product.variants?.[0]?.sku ?? "-"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-zinc-700">Available Sizes</p>
-                    <p className="text-sm text-zinc-600">
-                      {product.variants && product.variants.length > 0
-                        ? product.variants.map((v) => v.size).join(" / ")
-                        : "One Size"}
-                    </p>
-                  </div>
+              <div className="mb-6 rounded-3xl border border-[#17251e]/15 bg-[#fffdf8] p-5 shadow-[0_12px_32px_-24px_rgba(23,37,30,0.4)] sm:p-6">
+                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#17251e]/10 pb-3">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#173a2a]">Product details</h2>
+                  <span className="rounded-full bg-[#edf1eb] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#173a2a]">Details</span>
                 </div>
+                <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                  {productDetails.map(({ label, value }) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#58655d]">{label}</dt>
+                      <dd className="mt-1.5 wrap-break-word text-sm font-semibold leading-6 text-[#17251e]">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
 
-              {product.variants && product.variants.length > 0 ? (
-                <div className="mb-6">
-                  <div className="text-sm font-semibold mb-2">Size</div>
-                  <div className="flex flex-wrap gap-2">
-                    {product.variants.map((v) => (
-                      <button
-                        key={v.id}
-                        className="rounded-full border border-zinc-300 px-4 py-2 text-sm hover:border-black"
-                      >
-                        {v.size}
-                      </button>
-                    ))}
-                  </div>
+              <ProductPurchaseActions product={product} />
+              <div className="mt-3"><WishlistButton product={product} /></div>
+
+              <div className="mt-8 flex flex-wrap gap-3 text-xs font-medium text-[#34443b]">
+                <div className="rounded-full border border-[#17251e]/10 bg-[#f2f4f0] px-3 py-2">
+                  Delivery options shown at checkout
                 </div>
-              ) : null}
-
-              <AddToCartButton product={product} />
-
-              <button className="w-full border border-zinc-300 py-3 rounded-md font-medium hover:bg-zinc-50 mt-3">
-                Buy Now
-              </button>
-
-              <div className="mt-8 flex flex-wrap gap-3 text-xs text-zinc-500">
-                <div className="rounded-full bg-zinc-100 px-3 py-2">
-                  Free delivery on orders over $150
-                </div>
-                <div className="rounded-full bg-zinc-100 px-3 py-2">Secure checkout</div>
-                <div className="rounded-full bg-zinc-100 px-3 py-2">Worldwide shipping</div>
+                <div className="rounded-full border border-[#17251e]/10 bg-[#f2f4f0] px-3 py-2">Secure checkout</div>
+                <div className="rounded-full border border-[#17251e]/10 bg-[#f2f4f0] px-3 py-2">Worldwide shipping</div>
               </div>
             </div>
           </div>

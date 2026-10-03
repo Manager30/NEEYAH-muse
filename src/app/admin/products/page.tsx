@@ -2,6 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 
+function formatNaira(amount: number) {
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
+}
+
 type Category = { name: string; slug: string };
 type Product = {
   _id: string;
@@ -13,6 +17,7 @@ type Product = {
   categorySlug?: string;
   featured?: boolean;
   newArrival?: boolean;
+  variants?: Array<{ id: string; size?: string; color?: string; stock: number; sku?: string }>;
 };
 
 const emptyForm = {
@@ -22,6 +27,7 @@ const emptyForm = {
   stock: "",
   categorySlug: "",
   images: "",
+  variants: "",
   featured: false,
   newArrival: false,
 };
@@ -35,16 +41,32 @@ export default function AdminProductsPage() {
   const [loading, setLoading] = useState(false);
 
   async function loadProducts() {
-    const res = await fetch("/api/admin/products");
-    const data = await res.json();
-    setProducts(data);
+    try {
+      const response = await fetch("/api/admin/products");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load products.");
+      setProducts(Array.isArray(data) ? data : []);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not load products.");
+    }
   }
 
   useEffect(() => {
-    fetch("/api/admin/categories")
-      .then((r) => r.json())
-      .then(setCategories);
-    loadProducts();
+    let active = true;
+    Promise.all([fetch("/api/admin/categories"), fetch("/api/admin/products")])
+      .then(async ([categoryResponse, productResponse]) => {
+        const [categoryData, productData] = await Promise.all([categoryResponse.json(), productResponse.json()]);
+        if (!categoryResponse.ok || !productResponse.ok) {
+          throw new Error(categoryData.error || productData.error || "Could not load inventory.");
+        }
+        if (!active) return;
+        setCategories(Array.isArray(categoryData) ? categoryData : []);
+        setProducts(Array.isArray(productData) ? productData : []);
+      })
+      .catch((error: unknown) => {
+        if (active) setMessage(error instanceof Error ? error.message : "Could not load inventory.");
+      });
+    return () => { active = false; };
   }, []);
 
   function startEdit(p: Product) {
@@ -56,6 +78,7 @@ export default function AdminProductsPage() {
       stock: String(p.stock ?? ""),
       categorySlug: p.categorySlug || "",
       images: (p.images || []).join("\n"),
+      variants: (p.variants || []).map((variant) => [variant.size ?? "", variant.color ?? "", variant.stock, variant.sku ?? ""].join("|" )).join("\n"),
       featured: !!p.featured,
       newArrival: !!p.newArrival,
     });
@@ -83,6 +106,10 @@ export default function AdminProductsPage() {
       stock: Number(form.stock) || 0,
       categorySlug: form.categorySlug,
       images: form.images.split("\n").map((s) => s.trim()).filter(Boolean),
+      variants: form.variants.split("\n").map((line) => line.trim()).filter(Boolean).map((line, index) => {
+        const [size, color, stock, sku] = line.split("|").map((part) => part.trim());
+        return { id: `${form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${index + 1}`, size: size || undefined, color: color || undefined, stock: Number(stock), sku: sku || undefined };
+      }),
       featured: form.featured,
       newArrival: form.newArrival,
     };
@@ -148,8 +175,10 @@ export default function AdminProductsPage() {
               <input
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
-                placeholder="Price"
+                placeholder="Price (NGN)"
                 type="number"
+                min="1"
+                step="1"
                 className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
               />
               <input
@@ -182,10 +211,20 @@ export default function AdminProductsPage() {
             <textarea
               value={form.images}
               onChange={(e) => setForm({ ...form, images: e.target.value })}
-              placeholder="Image URLs, one per line"
+              placeholder="Direct Pinterest image URLs (https://i.pinimg.com/...), one per line"
               rows={3}
               className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
             />
+            <label className="block space-y-2 text-xs text-zinc-600">
+              <span>Optional variants, one per line: Size | Color | Stock | SKU</span>
+              <textarea
+                value={form.variants}
+                onChange={(e) => setForm({ ...form, variants: e.target.value })}
+                placeholder={"S | Black | 4 | AB-S-BLK\nM | Black | 6 | AB-M-BLK"}
+                rows={3}
+                className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-400"
+              />
+            </label>
             <div className="flex gap-4 text-sm text-zinc-700">
               <label className="flex items-center gap-2">
                 <input
@@ -239,7 +278,7 @@ export default function AdminProductsPage() {
                 <div>
                   <div className="text-sm font-semibold text-zinc-900">{p.name}</div>
                   <div className="text-xs text-zinc-500">
-                    ${p.price} - {p.stock ?? 0} in stock - {p.categorySlug || "uncategorized"}
+                    {formatNaira(p.price)} - {(p.variants?.length ? p.variants.reduce((sum, variant) => sum + variant.stock, 0) : p.stock ?? 0)} in stock - {p.categorySlug || "uncategorized"}
                   </div>
                 </div>
                 <div className="flex gap-2">

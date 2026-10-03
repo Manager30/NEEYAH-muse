@@ -1,8 +1,7 @@
 "use client";
 
 import ProductCard from "./ProductCard";
-
-type Product = any;
+import type { Product } from "@/lib/data";
 
 export default function CategoryProductsGrid({ products }: { products: Product[] }) {
   return (

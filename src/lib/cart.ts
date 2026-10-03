@@ -8,7 +8,7 @@ export type CartItem = {
   id: string;
   product: Product;
   quantity: number;
-  variant?: { size?: string; color?: string };
+  variant?: { id?: string; size?: string; color?: string };
 };
 
 type CartStore = {
@@ -30,14 +30,26 @@ export const useCart = create<CartStore>()(
       items: [],
       addItem: (product, quantity, variant) =>
         set((state) => {
-          const existingItem = state.items.find(
-            (i) => i.product.id === product.id,
+          const maxStock = variant?.id
+            ? product.variants?.find((entry) => entry.id === variant.id)?.stock ?? 0
+            : variant?.size
+            ? product.variants?.find((entry) => entry.size === variant.size && (!variant.color || entry.color === variant.color))?.stock ?? 0
+            : variant?.color
+              ? product.variants?.find((entry) => entry.color === variant.color)?.stock ?? 0
+            : product.stock ?? product.variants?.reduce((sum, entry) => sum + entry.stock, 0) ?? 0;
+          if (!Number.isSafeInteger(quantity) || quantity < 1 || maxStock < 1) return state;
+          const existingItem = state.items.find((item) =>
+            item.product.id === product.id &&
+            item.variant?.id === variant?.id &&
+            item.variant?.size === variant?.size &&
+            item.variant?.color === variant?.color,
           );
           if (existingItem) {
+            const nextQuantity = Math.min(maxStock, existingItem.quantity + quantity);
             return {
               items: state.items.map((i) =>
-                i.product.id === product.id
-                  ? { ...i, quantity: i.quantity + quantity }
+                i.id === existingItem.id
+                  ? { ...i, quantity: nextQuantity }
                   : i,
               ),
             };
@@ -58,7 +70,17 @@ export const useCart = create<CartStore>()(
         set((state) => ({ items: state.items.filter((i) => i.id !== id) })),
       updateQuantity: (id, quantity) =>
         set((state) => ({
-          items: state.items.map((i) => (i.id === id ? { ...i, quantity } : i)),
+          items: state.items.map((item) => {
+            if (item.id !== id) return item;
+            const maxStock = item.variant?.id
+              ? item.product.variants?.find((entry) => entry.id === item.variant?.id)?.stock ?? 0
+              : item.variant?.size
+              ? item.product.variants?.find((entry) => entry.size === item.variant?.size && (!item.variant?.color || entry.color === item.variant.color))?.stock ?? 0
+              : item.variant?.color
+                ? item.product.variants?.find((entry) => entry.color === item.variant?.color)?.stock ?? 0
+              : item.product.stock ?? item.product.variants?.reduce((sum, entry) => sum + entry.stock, 0) ?? 0;
+            return { ...item, quantity: Math.max(1, Math.min(maxStock, Math.floor(quantity))) };
+          }),
         })),
       clearCart: () => set({ items: [] }),
       total: () =>

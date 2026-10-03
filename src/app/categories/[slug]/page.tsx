@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import Image from "next/image";
 import Link from "next/link";
 import CategoryProductsGrid from "@/components/CategoryProductsGrid";
+import BackNavigation from "@/components/BackNavigation";
 
 export const dynamicParams = true;
 
@@ -21,6 +22,12 @@ export async function generateStaticParams() {
     "jersey-scarf",
     "accessories",
     "kids-wear",
+    "unisex-clothing",
+    "shoes",
+    "slides",
+    "jalab",
+    "designers",
+    "lace",
   ].map((slug) => ({ slug }));
 }
 
@@ -55,6 +62,9 @@ export default async function CategoryPage({
       <Header />
 
       <main className="flex-1">
+        <div className="mx-auto max-w-6xl px-5 pt-6 sm:px-8">
+          <BackNavigation fallback="/" label="Back to the edit" />
+        </div>
         <div className="aspect-16/6 w-full bg-zinc-100 overflow-hidden">
           <Image
             src={category.bannerImage ?? "/images/placeholder.svg"}
@@ -82,29 +92,7 @@ export default async function CategoryPage({
               No products in this category yet. Check back soon.
             </div>
           ) : (
-            <div className="grid lg:grid-cols-4 gap-6 mb-10">
-              <div className="text-sm">
-                <div className="font-semibold mb-3">Filter</div>
-                <div className="space-y-2 text-zinc-600">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" className="rounded" />
-                    <span>Size: S</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" className="rounded" />
-                    <span>Size: M</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" className="rounded" />
-                    <span>Size: L</span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="lg:col-span-3">
-                <CategoryProductsGrid products={categoryProducts} />
-              </div>
-            </div>
+            <CategoryProductsGrid products={categoryProducts} />
           )}
         </div>
       </main>

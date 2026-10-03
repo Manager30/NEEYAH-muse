@@ -2,22 +2,22 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getDB } from "@/lib/db";
+import type { Document } from "mongodb";
 
-type OrderDoc = {
-  _id?: string;
+type OrderDoc = Document & {
   email?: string;
   total?: number;
   status?: string;
   paymentStatus?: string;
-  createdAt?: string;
+  createdAt?: Date | string;
 };
 
-type ProductDoc = {
-  _id?: string;
+type ProductDoc = Document & {
   name?: string;
   stock?: number;
   categorySlug?: string;
   deleted?: boolean;
+  variants?: Array<{ stock: number }>;
 };
 
 function startOfMonth() {
@@ -26,7 +26,7 @@ function startOfMonth() {
 }
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
 }
 
 function statusStyles(status?: string) {
@@ -53,26 +53,23 @@ export default async function AdminDashboard() {
   }
 
   const db = await getDB();
-  const ordersColl = (db as any).collection("orders");
-  const productsColl = (db as any).collection("products");
-
   const [allOrders, allProducts] = await Promise.all([
-    ordersColl.find({}).toArray() as Promise<OrderDoc[]>,
-    productsColl.find({ deleted: { $ne: true } }).toArray() as Promise<ProductDoc[]>,
+    db.collection<OrderDoc>("orders").find({}).sort({ createdAt: -1 }).toArray(),
+    db.collection<ProductDoc>("products").find({ deleted: { $ne: true } }).toArray(),
   ]);
 
   const monthStart = startOfMonth();
   const ordersThisMonth = allOrders.filter(
     (o) => o.createdAt && new Date(o.createdAt) >= monthStart,
   );
-  const revenueThisMonth = ordersThisMonth.reduce((sum, o) => sum + (o.total || 0), 0);
-  const paidRevenueThisMonth = ordersThisMonth
-    .filter((o) => o.paymentStatus === "paid")
+  const paidOrdersThisMonth = ordersThisMonth.filter((o) => o.paymentStatus === "paid");
+  const paidRevenueThisMonth = paidOrdersThisMonth
     .reduce((sum, o) => sum + (o.total || 0), 0);
+  const orderValueThisMonth = ordersThisMonth.reduce((sum, o) => sum + (o.total || 0), 0);
   const unpaidOrdersCount = allOrders.filter(
     (o) => o.paymentStatus !== "paid" && o.status !== "cancelled",
   ).length;
-  const lowStockProducts = allProducts.filter((p) => (p.stock ?? 0) <= 5);
+  const lowStockProducts = allProducts.filter((p) => (p.variants?.length ? p.variants.reduce((sum, variant) => sum + variant.stock, 0) : p.stock ?? 0) <= 5);
 
   const categoryCounts = new Map<string, number>();
   for (const p of allProducts) {
@@ -101,13 +98,13 @@ export default async function AdminDashboard() {
 
       <div className="mb-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-[1.75rem] border border-zinc-200 bg-white p-6 shadow-sm">
-          <div className="text-sm text-zinc-500">Orders placed this month</div>
-          <div className="mt-2 text-3xl font-semibold text-zinc-950">{formatCurrency(revenueThisMonth)}</div>
+          <div className="text-sm text-zinc-500">Order value this month</div>
+          <div className="mt-2 text-3xl font-semibold text-zinc-950">{formatCurrency(orderValueThisMonth)}</div>
         </div>
         <div className="rounded-[1.75rem] border border-emerald-200 bg-emerald-50/50 p-6 shadow-sm">
           <div className="text-sm text-emerald-700">Actually collected this month</div>
           <div className="mt-2 text-3xl font-semibold text-emerald-700">{formatCurrency(paidRevenueThisMonth)}</div>
-          <div className="mt-1 text-xs text-emerald-600">Confirmed by Stripe</div>
+          <div className="mt-1 text-xs text-emerald-600">{paidOrdersThisMonth.length} paid order(s), confirmed by Paystack</div>
         </div>
         <div className="rounded-[1.75rem] border border-zinc-200 bg-white p-6 shadow-sm">
           <div className="text-sm text-zinc-500">Orders awaiting payment</div>
@@ -129,7 +126,7 @@ export default async function AdminDashboard() {
             <div className="space-y-3">
               {recentOrders.map((order) => (
                 <div
-                  key={order._id}
+                  key={String(order._id)}
                   className="flex items-center justify-between rounded-[1.25rem] border border-zinc-100 px-4 py-3"
                 >
                   <div>
@@ -163,7 +160,7 @@ export default async function AdminDashboard() {
             <div className="space-y-3">
               {lowStockProducts.slice(0, 10).map((product) => (
                 <div
-                  key={product._id}
+                  key={String(product._id)}
                   className="flex items-center justify-between rounded-[1.25rem] border border-rose-100 bg-rose-50/40 px-4 py-3"
                 >
                   <span className="text-sm font-medium text-zinc-900">{product.name}</span>

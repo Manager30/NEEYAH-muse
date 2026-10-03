@@ -2,13 +2,14 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getDB } from "@/lib/db";
+import type { Document } from "mongodb";
 
 type OrderItem = { productId: string; name: string; price: number; quantity: number };
-type OrderDoc = { total?: number; createdAt?: string; items?: OrderItem[] };
-type ProductDoc = { _id?: string; categorySlug?: string };
+type OrderDoc = Document & { total?: number; paymentStatus?: string; createdAt?: Date | string; items?: OrderItem[] };
+type ProductDoc = Document & { categorySlug?: string };
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
 }
 
 export default async function AdminAnalyticsPage() {
@@ -20,17 +21,14 @@ export default async function AdminAnalyticsPage() {
   }
 
   const db = await getDB();
-  const ordersColl = (db as any).collection("orders");
-  const productsColl = (db as any).collection("products");
-
   const [orders, products] = await Promise.all([
-    ordersColl.find({}).toArray() as Promise<OrderDoc[]>,
-    productsColl.find({ deleted: { $ne: true } }).toArray() as Promise<ProductDoc[]>,
+    db.collection<OrderDoc>("orders").find({}).toArray(),
+    db.collection<ProductDoc>("products").find({ deleted: { $ne: true } }).toArray(),
   ]);
 
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const recentOrders = orders.filter((o) => o.createdAt && new Date(o.createdAt) >= thirtyDaysAgo);
+  const recentOrders = orders.filter((o) => o.paymentStatus === "paid" && o.createdAt && new Date(o.createdAt) >= thirtyDaysAgo);
   const revenue30d = recentOrders.reduce((sum, o) => sum + (o.total || 0), 0);
 
   const productCategoryById = new Map<string, string>();
@@ -41,7 +39,7 @@ export default async function AdminAnalyticsPage() {
   const quantityByCategory = new Map<string, number>();
   const quantityByProductName = new Map<string, number>();
 
-  for (const order of orders) {
+  for (const order of orders.filter((item) => item.paymentStatus === "paid")) {
     for (const item of order.items || []) {
       const category = productCategoryById.get(String(item.productId)) || "uncategorized";
       quantityByCategory.set(category, (quantityByCategory.get(category) || 0) + item.quantity);

@@ -6,7 +6,8 @@ import { useEffect } from "react";
 export default function ChatWidget() {
   const id = process.env.NEXT_PUBLIC_TAWK_ID;
   const number = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "1234567890";
-  const normalizedNumber = number.replace(/\D/g, "");
+  const digits = number.replace(/\D/g, "");
+  const normalizedNumber = digits.startsWith("0") ? `234${digits.slice(1)}` : digits;
   const fallbackHref = `https://wa.me/${normalizedNumber}`;
 
   useEffect(() => {
@@ -35,12 +36,10 @@ export default function ChatWidget() {
         rel="noopener noreferrer"
         aria-label="Chat support"
         title="Chat support"
-        className="group fixed right-6 bottom-20 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-(--accent) text-white shadow-lg"
+        className="group fixed bottom-5 right-5 z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-[#173a2a] px-4 text-sm font-semibold text-white shadow-lg transition hover:bg-[#24543d] sm:bottom-6 sm:right-6"
       >
-        <MessageSquare className="h-6 w-6" />
-        <span className="pointer-events-none absolute bottom-full mb-2 hidden whitespace-nowrap rounded-full bg-black px-2 py-1 text-xs text-white opacity-0 transition-opacity duration-200 group-hover:block group-hover:opacity-100">
-          Chat support
-        </span>
+        <MessageSquare className="h-5 w-5" />
+        <span>Chat support</span>
       </a>
     );
   }

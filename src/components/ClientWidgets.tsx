@@ -5,9 +5,6 @@ import WhatsAppButton from "./WhatsAppButton";
 
 export default function ClientWidgets() {
   return (
-    <>
-      <ChatWidget />
-      <WhatsAppButton />
-    </>
+    process.env.NEXT_PUBLIC_TAWK_ID ? <ChatWidget /> : <WhatsAppButton />
   );
 }

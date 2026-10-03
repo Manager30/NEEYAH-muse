@@ -2,14 +2,20 @@
 
 import React, { useEffect, useState } from "react";
 
-type Category = { name: string; slug: string };
+type Category = { name: string; slug: string; description?: string; bannerImage?: string };
 type Product = { _id?: string; name: string; price: number };
+
+function formatNaira(amount: number) {
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
+}
 
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
+  const [bannerImage, setBannerImage] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -31,16 +37,18 @@ export default function AdminCategoriesPage() {
     const res = await fetch("/api/admin/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, slug }),
+      body: JSON.stringify({ name, slug, description, bannerImage }),
     });
     const data = await res.json();
     if (!res.ok) {
       setMessage(data.error || "Error");
       return;
     }
-    setCategories((c) => [...c, { name, slug }]);
+    setCategories((c) => [...c, { name, slug, description, bannerImage }]);
     setName("");
     setSlug("");
+    setDescription("");
+    setBannerImage("");
     setMessage("Category created.");
   }
 
@@ -59,13 +67,27 @@ export default function AdminCategoriesPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Display name"
-              className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
+              className="w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
             />
             <input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="slug (e.g. abaya)"
-              className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
+              className="w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
+            />
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Short collection description (optional)"
+              rows={2}
+              className="w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
+            />
+            <input
+              type="url"
+              value={bannerImage}
+              onChange={(e) => setBannerImage(e.target.value)}
+              placeholder="Direct category image URL (optional)"
+              className="w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
             />
             <div className="flex gap-2">
               <button className="flex-1 rounded-[1.25rem] bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800">
@@ -76,6 +98,8 @@ export default function AdminCategoriesPage() {
                 onClick={() => {
                   setName("");
                   setSlug("");
+                  setDescription("");
+                  setBannerImage("");
                 }}
                 className="rounded-[1.25rem] border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
               >
@@ -93,7 +117,7 @@ export default function AdminCategoriesPage() {
               <button
                 key={c.slug}
                 onClick={() => setSelected(c.slug)}
-                className={`w-full rounded-[1rem] px-4 py-3 text-left text-sm transition hover:bg-emerald-50 ${
+                className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition hover:bg-emerald-50 ${
                   selected === c.slug ? "bg-emerald-50 text-emerald-700" : "text-zinc-700"
                 }`}
               >
@@ -118,7 +142,7 @@ export default function AdminCategoriesPage() {
                   >
                     <div>
                       <div className="font-semibold text-zinc-900">{p.name}</div>
-                      <div className="text-sm text-zinc-500">${p.price}</div>
+                      <div className="text-sm text-zinc-500">{formatNaira(p.price)}</div>
                     </div>
                   </div>
                 ))}
