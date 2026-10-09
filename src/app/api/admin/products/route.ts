@@ -16,10 +16,10 @@ function idFilter(id: string) {
 
 function validImages(images: unknown): images is string[] {
   return Array.isArray(images) && images.length <= 12 && images.every((image) => {
-    if (typeof image !== "string") return false;
+    if (typeof image !== "string" || image.length > 2000) return false;
     try {
       const url = new URL(image);
-      return url.protocol === "https:" && url.hostname === "i.pinimg.com";
+      return url.protocol === "https:";
     } catch {
       return false;
     }
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       !validImages(images) || images.length === 0 ||
       !validVariants(variants)
     ) {
-      return NextResponse.json({ error: "Enter a name, positive NGN price, stock, category and at least one direct Pinterest image URL (https://i.pinimg.com/...)." }, { status: 400 });
+      return NextResponse.json({ error: "Enter a name, positive NGN price, stock, category and at least one direct image URL (https://...)." }, { status: 400 });
     }
     const db = await getDB();
     const categories = db.collection("categories");
@@ -140,7 +140,7 @@ export async function PATCH(request: Request) {
       update.variants = variants;
     }
     if (images !== undefined) {
-      if (!validImages(images) || images.length === 0) return NextResponse.json({ error: "Use direct Pinterest image URLs (https://i.pinimg.com/...)." }, { status: 400 });
+      if (!validImages(images) || images.length === 0) return NextResponse.json({ error: "Use direct image URLs (https://...)." }, { status: 400 });
       update.images = images;
     }
     if (categorySlug !== undefined) {

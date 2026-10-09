@@ -39,6 +39,7 @@ export default function AdminProductsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   async function loadProducts() {
     try {
@@ -87,6 +88,49 @@ export default function AdminProductsPage() {
   function cancelEdit() {
     setEditingId(null);
     setForm(emptyForm);
+  }
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    setMessage(null);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        const data = new FormData();
+        data.append("file", file);
+        data.append("upload_preset", process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET as string);
+        const res = await fetch(
+          `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
+          { method: "POST", body: data },
+        );
+        const json = await res.json();
+        if (json.secure_url) {
+          uploaded.push(json.secure_url);
+        } else {
+          console.error("Cloudinary upload failed:", json);
+        }
+      }
+      if (uploaded.length) {
+        setForm((f) => ({
+          ...f,
+          images: [f.images, ...uploaded].filter(Boolean).join("\n"),
+        }));
+        setMessage(
+          uploaded.length === files.length
+            ? `${uploaded.length} image${uploaded.length > 1 ? "s" : ""} uploaded.`
+            : `${uploaded.length} of ${files.length} images uploaded — check console for errors on the rest.`,
+        );
+      } else {
+        setMessage("Upload failed — check your Cloudinary upload preset is set to Unsigned.");
+      }
+    } catch {
+      setMessage("Upload failed. Check your connection and try again.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -208,10 +252,22 @@ export default function AdminProductsPage() {
               rows={3}
               className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
             />
+            <label className="block space-y-2 text-xs text-zinc-600">
+              <span>Upload from gallery or camera</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileUpload}
+                disabled={uploading}
+                className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 disabled:opacity-60"
+              />
+              {uploading ? <span className="text-emerald-600">Uploading...</span> : null}
+            </label>
             <textarea
               value={form.images}
               onChange={(e) => setForm({ ...form, images: e.target.value })}
-              placeholder="Direct Pinterest image URLs (https://i.pinimg.com/...), one per line"
+              placeholder="Or paste direct image URLs (any https:// source), one per line"
               rows={3}
               className="w-full rounded-[1rem] border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-500"
             />
@@ -249,7 +305,7 @@ export default function AdminProductsPage() {
             <div className="flex gap-2 pt-2">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || uploading}
                 className="flex-1 rounded-[1.25rem] bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-70"
               >
                 {loading ? "Saving..." : editingId ? "Save changes" : "Add product"}
