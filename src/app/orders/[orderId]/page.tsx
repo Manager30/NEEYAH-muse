@@ -70,6 +70,7 @@ export default async function OrderConfirmation({
   }
 
   const isPaid = order.paymentStatus === "paid";
+  const shortCode = orderId.slice(-8).toUpperCase();
   const fulfillmentSteps = [
     { id: "pending", label: "Order received" },
     { id: "processing", label: "Being prepared" },
@@ -82,7 +83,7 @@ export default async function OrderConfirmation({
   const supportNumber = configuredSupportNumber.startsWith("0")
     ? `234${configuredSupportNumber.slice(1)}`
     : configuredSupportNumber;
-  const supportMessage = encodeURIComponent(`Hello NEEYAH Muse, I need help with order ${orderId}.`);
+  const supportMessage = encodeURIComponent(`Hello NEEYAH Muse, I need help with order #${shortCode}.`);
   return (
     <div className="flex min-h-screen flex-col bg-[#f6f4ef]">
       <Header />
@@ -93,8 +94,13 @@ export default async function OrderConfirmation({
             {isPaid ? <div className="flex justify-center"><CheckIcon /></div> : null}
             <p className="mt-4 text-xs uppercase tracking-[0.35em] text-emerald-700">NEEYAH Muse · Order tracking</p>
             <h1 className="mt-2 font-(family-name:--font-display) text-3xl text-zinc-950 sm:text-4xl">{isPaid ? "Your order is confirmed" : "Your order is being confirmed"}</h1>
-            <p className="mt-3 text-sm text-zinc-500">Order reference <span className="font-mono">#{orderId.slice(-10).toUpperCase()}</span></p>
+            <p className="mt-3 text-sm text-zinc-500">Order reference <span className="font-mono">#{shortCode}</span></p>
             {!isPaid ? <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Payment status: {order.paymentStatus ?? "pending"}. We’ll update this page when Paystack confirms your payment.</p> : null}
+            {isPaid ? (
+              <Link href={`/orders/${orderId}/receipt`} className="mt-5 inline-flex rounded-full bg-[#173a2a] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#24543d]">
+                View &amp; download receipt
+              </Link>
+            ) : null}
           </div>
 
           <div className="mt-9 grid gap-8 sm:grid-cols-2">

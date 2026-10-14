@@ -77,6 +77,7 @@ export async function POST(request: Request) {
     db = await getDB();
     const productsCollection = db.collection("products");
     const orderItems = [];
+    const unavailableProductIds: string[] = [];
     for (const [key, line] of mergedLines) {
       const productId = key.slice(0, key.indexOf(":"));
       const { quantity, variant } = line;
@@ -85,7 +86,9 @@ export async function POST(request: Request) {
         : { slug: productId };
       const product = await productsCollection.findOne({ ...identity, deleted: { $ne: true } });
       if (!product) {
-        return NextResponse.json({ error: "A product in your cart is no longer available." }, { status: 409 });
+        // Collect every dead item so one attempt can clean the whole bag.
+        if (!unavailableProductIds.includes(productId)) unavailableProductIds.push(productId);
+        continue;
       }
       let availableStock = product.stock;
       if (product.variants?.length) {
@@ -121,6 +124,16 @@ export async function POST(request: Request) {
         image: Array.isArray(product.images) ? product.images[0] : undefined,
         category: product.categorySlug ?? product.category ?? "",
       });
+    }
+
+    if (unavailableProductIds.length) {
+      return NextResponse.json(
+        {
+          error: "Some items in your bag are no longer available and were removed. Please review your bag and try again.",
+          unavailableProductIds,
+        },
+        { status: 409 },
+      );
     }
 
     const total = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);

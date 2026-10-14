@@ -1,7 +1,16 @@
+import type { Metadata } from "next";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Control room",
+    template: "%s | Control room",
+  },
+  robots: { index: false, follow: false },
+};
 
 const navItems = [
   { href: "/admin", label: "Dashboard" },

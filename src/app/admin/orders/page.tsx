@@ -16,6 +16,7 @@ type Order = {
   cancellationReason?: string;
   items: OrderItem[];
   createdAt: string;
+  lastEmail?: { status: string; sent: boolean; at: string };
 };
 
 const statusTransitions: Record<string, string[]> = {
@@ -100,28 +101,37 @@ export default function AdminOrdersPage() {
       const shipmentChange = ["shipped", "out_for_delivery", "delivered"].includes(status);
       const shipmentDetails = tracking[id] ?? { number: "", url: "" };
       const res = await fetch("/api/admin/orders", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id,
-            status,
-            ...(shipmentChange ? { trackingNumber: shipmentDetails.number, trackingUrl: shipmentDetails.url } : {}),
-            ...(status === "cancelled" ? { cancellationReason: cancellationReasons[id] ?? "" } : {}),
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Could not update the order status.");
-        setOrders((prev) => prev.map((entry) => (entry._id === id ? {
-          ...entry,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
           status,
           ...(shipmentChange ? { trackingNumber: shipmentDetails.number, trackingUrl: shipmentDetails.url } : {}),
-        } : entry)));
-        if (shipmentChange && order) setMessage(`Order marked ${status.replaceAll("_", " ")} and tracking saved.`);
-        else setMessage(`Order status updated to ${status.replaceAll("_", " ")}.`);
-      } catch (error) {
-        setMessage(error instanceof Error ? error.message : "Could not update the order status.");
-      } finally {
-        setUpdatingId(null);
+          ...(status === "cancelled" ? { cancellationReason: cancellationReasons[id] ?? "" } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update the order status.");
+      setOrders((prev) => prev.map((entry) => (entry._id === id ? {
+        ...entry,
+        status,
+        lastEmail: data.emailSent === null || data.emailSent === undefined
+          ? entry.lastEmail
+          : { status, sent: data.emailSent === true, at: new Date().toISOString() },
+        ...(shipmentChange ? { trackingNumber: shipmentDetails.number, trackingUrl: shipmentDetails.url } : {}),
+      } : entry)));
+      const emailNote =
+        data.emailSent === false
+          ? " ⚠ The customer email could NOT be sent. Check the email settings."
+          : data.emailSent === true
+            ? " Customer emailed."
+            : "";
+      if (shipmentChange && order) setMessage(`Order marked ${status.replaceAll("_", " ")} and tracking saved.${emailNote}`);
+      else setMessage(`Order status updated to ${status.replaceAll("_", " ")}.${emailNote}`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not update the order status.");
+    } finally {
+      setUpdatingId(null);
     }
   }
 
@@ -168,7 +178,7 @@ export default function AdminOrdersPage() {
         <span className="rounded-full border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-800">{orders.length} orders</span>
       </div>
 
-      {message ? <p role="status" className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-950">{message}</p> : null}
+      {message ? <p role="status" className={`mb-5 rounded-2xl border px-4 py-3 text-sm font-medium ${message.includes("⚠") ? "border-amber-300 bg-amber-50 text-amber-950" : "border-emerald-200 bg-emerald-50 text-emerald-950"}`}>{message}</p> : null}
 
       {loading ? <div className="rounded-3xl border border-zinc-200 bg-white p-10 text-center text-sm font-medium text-zinc-700">Loading customer orders…</div> : null}
       {!loading && !orders.length ? <div className="rounded-3xl border border-dashed border-zinc-300 bg-white p-10 text-center text-sm font-medium text-zinc-700">No orders yet.</div> : null}
@@ -190,6 +200,7 @@ export default function AdminOrdersPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-3 py-1.5 text-xs font-bold capitalize ${statusStyles(order.status)}`}>{order.status.replaceAll("_", " ")}</span>
                   <span className={`rounded-full px-3 py-1.5 text-xs font-bold capitalize ${paymentStyles(order.paymentStatus)}`}>Payment: {order.paymentStatus || "pending"}</span>
+                  {order.lastEmail && !order.lastEmail.sent ? <span title={`Last email (${order.lastEmail.status.replaceAll("_", " ")}) was not delivered`} className="rounded-full bg-rose-100 px-3 py-1.5 text-xs font-bold text-rose-800">Email not delivered</span> : null}
                   <span className="text-base font-bold text-zinc-950">{formatNaira(order.total ?? 0)}</span>
                 </div>
               </div>

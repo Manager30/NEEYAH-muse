@@ -6,6 +6,10 @@ import bcrypt from "bcryptjs";
 import { getDB } from "./db";
 import { allowRateLimit } from "./rate-limit";
 
+const ADMIN_MAX_SESSION_MS = 8 * 60 * 60 * 1000;
+
+type AppToken = JWT & { role?: string; signedInAt?: number; expired?: boolean };
+
 export const authOptions = {
   providers: [
     CredentialsProvider({
@@ -67,23 +71,37 @@ export const authOptions = {
     signIn: "/auth/signin",
   },
   session: {
-    maxAge: 30 * 24 * 60 * 60,
+    strategy: "jwt" as const,
+    maxAge: 7 * 24 * 60 * 60, // customers: 7 days
+    updateAge: 60 * 60, // refresh the cookie at most once an hour
   },
   callbacks: {
     async jwt({ token, user }: { token: JWT; user?: User }) {
+      const appToken = token as AppToken;
       if (user) {
-        const tokenWithRole = token as JWT & { role?: string };
         const authUser = user as User & { role?: string };
-        tokenWithRole.role = authUser.role as string | undefined;
+        appToken.role = authUser.role as string | undefined;
+        appToken.signedInAt = Date.now();
+        appToken.expired = false;
       }
-      return token;
+     
+      if (
+        appToken.role === "admin" &&
+        (!appToken.signedInAt || Date.now() - appToken.signedInAt > ADMIN_MAX_SESSION_MS)
+      ) {
+        appToken.expired = true;
+      }
+      return appToken;
     },
     async session({ session, token }: { session: Session; token: JWT }) {
+      const appToken = token as AppToken;
+      if (appToken.expired) {
+        return { expires: new Date(0).toISOString() } as unknown as Session;
+      }
       const sessionWithRole = session as typeof session & {
         user: typeof session.user & { role?: string; id?: string };
       };
-      const tokenWithRole = token as JWT & { role?: string };
-      sessionWithRole.user.role = tokenWithRole.role;
+      sessionWithRole.user.role = appToken.role;
       sessionWithRole.user.id = token.sub;
       return session;
     },

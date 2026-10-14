@@ -44,6 +44,7 @@ export async function GET() {
         cancellationReason: 1,
         items: 1,
         createdAt: 1,
+        lastEmail: 1,
       },
     }).sort({ createdAt: -1 }).toArray();
     return NextResponse.json(docs);
@@ -133,10 +134,13 @@ export async function PATCH(req: Request) {
     };
     const result = await coll.updateOne(expectedState, { $set: update });
     if (!result.matchedCount) return NextResponse.json({ error: "This order changed while you were editing it. Refresh and try again." }, { status: 409 });
+
+    // null = no email was due (e.g. only tracking details changed)
+    let emailSent: boolean | null = null;
     if (status && status !== existing.status && typeof existing.email === "string") {
       try {
         const trackingAccessUrl = await createGuestOrderTrackingLink(id);
-        await sendOrderStatusEmail({
+        emailSent = await sendOrderStatusEmail({
           to: existing.email,
           name: typeof existing.customerName === "string" ? existing.customerName : undefined,
           orderId: id,
@@ -147,10 +151,19 @@ export async function PATCH(req: Request) {
           cancellationReason: typeof cancellationReason === "string" ? cancellationReason.trim() : typeof existing.cancellationReason === "string" ? existing.cancellationReason : undefined,
         });
       } catch (error) {
+        emailSent = false;
         console.error("Order status email preparation failed:", error);
       }
+      try {
+        await coll.updateOne(
+          { _id: existing._id },
+          { $set: { lastEmail: { status, sent: emailSent === true, at: new Date() } } },
+        );
+      } catch (error) {
+        console.error("Could not record email result:", error);
+      }
     }
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, emailSent });
   } catch (error) {
     console.error("Admin order update failed:", error);
     return NextResponse.json({ error: "Could not update order." }, { status: 503 });

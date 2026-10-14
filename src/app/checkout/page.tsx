@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/SafeImage";
 import { ArrowLeft, ArrowRight, Check, LockKeyhole, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import BackNavigation from "@/components/BackNavigation";
 
@@ -23,7 +23,7 @@ type CheckoutLine = {
 };
 
 export default function CheckoutPage() {
-  const { items, total } = useCart();
+  const { items, total, removeProducts } = useCart();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [street, setStreet] = useState("");
@@ -72,6 +72,9 @@ export default function CheckoutPage() {
       });
       const data = await response.json();
       if (!response.ok || !data.authorizationUrl || typeof data.total !== "number") {
+        if (Array.isArray(data.unavailableProductIds) && data.unavailableProductIds.length) {
+          removeProducts(data.unavailableProductIds as string[]);
+        }
         throw new Error(data.error || "We could not start secure payment.");
       }
       if (Math.round(data.total) !== Math.round(total())) {
@@ -97,6 +100,7 @@ export default function CheckoutPage() {
             <p className="mt-6 text-[10px] font-semibold uppercase tracking-[0.32em] text-[#8b5a36]">Your NEEYAH MUSE bag</p>
             <h1 className="mt-3 font-(family-name:--font-display) text-4xl text-[#17251e] sm:text-5xl">A beautiful find is waiting.</h1>
             <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-[#657068]">Choose something you love and we’ll have it ready for a secure, effortless checkout.</p>
+            {error ? <p role="alert" className="mx-auto mt-5 max-w-lg rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
             <Link href="/" className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#173a2a] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#24543d]"><ArrowLeft className="h-4 w-4" /> Continue shopping</Link>
           </div>
         </main><Footer />
@@ -107,7 +111,7 @@ export default function CheckoutPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#f5f1e9]"><Header />
       <main className="mx-auto w-full max-w-330 flex-1 px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
-        <BackNavigation fallback="/cart" label="Back to your bag" preferFallback />
+        <BackNavigation fallback="/" label="Back to shopping" preferFallback />
         <div className="mb-8 mt-6 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
           <div><p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.32em] text-[#8b5a36]"><Sparkles className="h-3.5 w-3.5" /> Almost yours</p><h1 className="mt-2 font-(family-name:--font-display) text-4xl tracking-tight text-[#17251e] sm:text-5xl">A lovely choice.</h1><p className="mt-3 text-sm text-[#657068]">Complete your details and we’ll take care of the rest.</p></div>
           <div className="inline-flex items-center gap-2 rounded-full border border-[#173a2a]/10 bg-[#fffdf8] px-4 py-2.5 text-xs font-semibold text-[#173a2a] shadow-sm"><LockKeyhole className="h-3.5 w-3.5" /> Secure Paystack · NGN</div>
@@ -150,7 +154,7 @@ export default function CheckoutPage() {
                 return (
                   <div key={`${line.productId}:${line.variant?.id ?? line.variant?.size ?? line.variant?.color ?? ""}`} className="flex gap-3">
                     <div className="relative h-18 w-14 shrink-0 overflow-hidden rounded-xl bg-[#ebe7df]">
-                      {product?.images?.[0] ? <Image src={product.images[0]} alt={line.name} fill sizes="56px" className="object-cover" /> : null}
+                      {product?.images?.[0] ? <SafeImage src={product.images[0]} alt={line.name} fill sizes="56px" className="object-cover" /> : null}
                     </div>
                     <div className="min-w-0 flex-1"><p className="line-clamp-2 text-xs font-semibold leading-5 text-[#17251e]">{line.name}</p>{line.variant?.size || line.variant?.color ? <p className="mt-1 text-[10px] text-[#778078]">{[line.variant.size, line.variant.color].filter(Boolean).join(" · ")}</p> : null}<p className="mt-1 text-[10px] text-[#778078]">Qty {line.quantity}</p></div>
                     <span className="whitespace-nowrap text-xs font-semibold text-[#17251e]">{formatNaira(line.price * line.quantity)}</span>
@@ -159,7 +163,7 @@ export default function CheckoutPage() {
               }) : items.map((item) => (
                 <div key={item.id} className="flex gap-3">
                   <div className="relative h-18 w-14 shrink-0 overflow-hidden rounded-xl bg-[#ebe7df]">
-                    {item.product.images?.[0] ? <Image src={item.product.images[0]} alt={item.product.name} fill sizes="56px" className="object-cover" /> : null}
+                    {item.product.images?.[0] ? <SafeImage src={item.product.images[0]} alt={item.product.name} fill sizes="56px" className="object-cover" /> : null}
                   </div>
                   <div className="min-w-0 flex-1"><p className="line-clamp-2 text-xs font-semibold leading-5 text-[#17251e]">{item.product.name}</p>{item.variant?.size || item.variant?.color ? <p className="mt-1 text-[10px] text-[#778078]">{[item.variant.size, item.variant.color].filter(Boolean).join(" · ")}</p> : null}<p className="mt-1 text-[10px] text-[#778078]">Qty {item.quantity}</p></div>
                   <span className="whitespace-nowrap text-xs font-semibold text-[#17251e]">{formatNaira(item.product.price * item.quantity)}</span>

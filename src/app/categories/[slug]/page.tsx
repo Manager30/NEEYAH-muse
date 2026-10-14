@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getCategoryBySlug, getProductsByCategory } from "@/lib/data";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -29,6 +30,34 @@ export async function generateStaticParams() {
     "designers",
     "lace",
   ].map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const category = await getCategoryBySlug(slug);
+  if (!category) {
+    return { title: "Category not found", robots: { index: false, follow: false } };
+  }
+  const description = (
+    category.description?.trim() ||
+    `Shop ${category.name} at NEEYAH Muse. Premium modest fashion with secure checkout in Nigeria.`
+  ).slice(0, 155);
+
+  return {
+    title: `${category.name} in Nigeria`,
+    description,
+    alternates: { canonical: `/categories/${category.slug}` },
+    openGraph: {
+      title: category.name,
+      description,
+      url: `/categories/${category.slug}`,
+      images: category.bannerImage ? [{ url: category.bannerImage }] : undefined,
+    },
+  };
 }
 
 export default async function CategoryPage({

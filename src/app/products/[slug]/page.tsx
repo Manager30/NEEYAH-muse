@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import { getProductBySlug, getCategoryBySlug, getProductsByCategory } from "@/lib/data";
+import { SITE_URL } from "@/lib/site";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import Image from "next/image";
+import SafeImage from "@/components/SafeImage";
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import ProductPurchaseActions from "@/components/ProductPurchaseActions";
@@ -12,6 +14,35 @@ export const dynamicParams = true;
 
 function formatNaira(price: number) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(price);
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) {
+    return { title: "Product not found", robots: { index: false, follow: false } };
+  }
+  const description = (
+    product.description?.trim() ||
+    `Buy ${product.name} at NEEYAH Muse. Secure checkout in NGN.`
+  ).slice(0, 155);
+
+  return {
+    title: product.name,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: {
+      type: "website",
+      title: product.name,
+      description,
+      url: `/products/${product.slug}`,
+      images: product.images?.[0] ? [{ url: product.images[0] }] : undefined,
+    },
+  };
 }
 
 export default async function ProductPage({
@@ -56,8 +87,31 @@ export default async function ProductPage({
     { label: "Available Sizes", value: availableSizes.length ? availableSizes.join(" / ") : "One Size" },
   ];
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    image: product.images,
+    description: product.description || product.name,
+    sku: product.variants?.find((variant) => variant.sku)?.sku || product.slug,
+    brand: { "@type": "Brand", name: product.brand?.trim() || "NEEYAH Muse" },
+    offers: {
+      "@type": "Offer",
+      url: `${SITE_URL}/products/${product.slug}`,
+      priceCurrency: "NGN",
+      price: product.price,
+      availability: stockLevel > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
       <Header />
 
       <main className="flex-1">
@@ -66,11 +120,12 @@ export default async function ProductPage({
 
           <div className="grid gap-8 lg:grid-cols-2 mt-8">
             <div className="aspect-4/5 bg-zinc-100 overflow-hidden rounded-lg">
-              <Image
-                src={product.images?.[0] ?? "/images/placeholder.svg"}
+              <SafeImage
+                src={product.images?.[0]}
                 alt={product.name}
                 width={800}
                 height={1000}
+                priority
                 className="w-full h-full object-cover"
               />
             </div>

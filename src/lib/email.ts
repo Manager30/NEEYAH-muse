@@ -12,11 +12,16 @@ function escapeHtml(value: string) {
   })[character] ?? character);
 }
 
+// NEW: one place for the site URL, so links never silently point at localhost in production
+function siteUrl() {
+  return (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+}
+
 async function sendEmail(message: EmailMessage) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!from) {
-    console.info("Transactional email skipped: configure EMAIL_FROM.");
+    console.error("Transactional email NOT sent: EMAIL_FROM is not configured.");
     return false;
   }
 
@@ -30,7 +35,12 @@ async function sendEmail(message: EmailMessage) {
         signal: AbortSignal.timeout(8_000),
       });
       if (!response.ok) {
-        console.error("Transactional email provider rejected a message.", { status: response.status });
+        // NEW: log Resend's own explanation (unverified domain, sandbox, quota, ...)
+        const detail = await response.text().catch(() => "");
+        console.error("Transactional email provider rejected a message.", {
+          status: response.status,
+          detail: detail.slice(0, 400),
+        });
         return false;
       }
       return true;
@@ -43,7 +53,7 @@ async function sendEmail(message: EmailMessage) {
   const smtpUser = process.env.SMTP_USER;
   const smtpPassword = process.env.SMTP_APP_PASSWORD;
   if (!smtpUser || !smtpPassword) {
-    console.info("Transactional email skipped: configure Resend or SMTP_USER and SMTP_APP_PASSWORD.");
+    console.error("Transactional email NOT sent: configure RESEND_API_KEY, or SMTP_USER and SMTP_APP_PASSWORD.");
     return false;
   }
 
@@ -75,7 +85,7 @@ export async function sendWelcomeEmail(input: { to: string; name: string }) {
   return sendEmail({
     to: input.to,
     subject: "Welcome to NEEYAH Muse",
-    html: emailShell(`<h1 style="font-size:28px">Welcome, ${name}.</h1><p style="font-size:16px;line-height:1.7;color:#526057">We’re delighted you’re here. Your NEEYAH Muse account is ready, and a thoughtful edit of fashion and everyday pieces is waiting for you.</p><a href="${escapeHtml(process.env.NEXTAUTH_URL || "http://localhost:3000")}/account" style="display:inline-block;margin-top:16px;border-radius:999px;background:#173a2a;padding:14px 22px;color:#fff;text-decoration:none;font-weight:bold">Visit your account</a>`),
+    html: emailShell(`<h1 style="font-size:28px">Welcome, ${name}.</h1><p style="font-size:16px;line-height:1.7;color:#526057">We’re delighted you’re here. Your NEEYAH Muse account is ready, and a thoughtful edit of fashion and everyday pieces is waiting for you.</p><a href="${escapeHtml(siteUrl())}/dashboard" style="display:inline-block;margin-top:16px;border-radius:999px;background:#173a2a;padding:14px 22px;color:#fff;text-decoration:none;font-weight:bold">Visit your account</a>`),
   });
 }
 
@@ -102,7 +112,7 @@ export async function sendOrderStatusEmail(input: {
   if (!content) return false;
 
   const recipient = input.name ? ` ${escapeHtml(input.name)}` : "";
-  const orderLink = `${escapeHtml(process.env.NEXTAUTH_URL || "http://localhost:3000")}/orders/${encodeURIComponent(input.orderId)}`;
+  const orderLink = `${escapeHtml(siteUrl())}/orders/${encodeURIComponent(input.orderId)}`;
   const secureOrderLink = input.trackingAccessUrl ? escapeHtml(input.trackingAccessUrl) : orderLink;
   const tracking = input.trackingUrl
     ? `<p><a href="${escapeHtml(input.trackingUrl)}" style="color:#173a2a;font-weight:bold">Track your shipment</a></p>`

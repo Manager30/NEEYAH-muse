@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowUpRight, BadgeCheck, Globe2, Sparkles } from "lucide-react";
 import type { Category, Product } from "@/lib/data";
 import AddToCartButton from "@/components/AddToCartButton";
 import CategoryCard from "@/components/CategoryCard";
+import SafeImage from "@/components/SafeImage";
 
 const CURATED_LIMIT = 16;
 
@@ -137,7 +137,7 @@ export default function Hero({
                 <article key={product.id} className="group overflow-hidden rounded-[1.6rem] border border-[#17251e]/10 bg-[#fffdf8]/80 p-2 shadow-[0_8px_30px_-20px_rgba(23,37,30,0.35)] transition duration-300 hover:-translate-y-1 hover:border-[#8b5a36]/30 hover:shadow-[0_24px_50px_-24px_rgba(23,37,30,0.3)] sm:rounded-[1.9rem] sm:p-3">
                   <Link href={`/products/${product.slug}`} className="block">
                     <div className="relative aspect-[0.82] overflow-hidden rounded-[1.2rem] bg-[#ebe7df] sm:rounded-[1.45rem]">
-                      {product.images?.[0] ? <Image src={product.images[0]} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" /> : <div className="absolute inset-0 grid place-items-center p-4 text-center text-xs text-[#526057]">Image not available</div>}
+                      {product.images?.[0] ? <SafeImage src={product.images[0]} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" /> : <div className="absolute inset-0 grid place-items-center p-4 text-center text-xs text-[#526057]">Image not available</div>}
                       <span className="absolute left-2 top-2 rounded-full border border-white/70 bg-[#fffdf8]/95 px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.14em] text-[#173a2a] backdrop-blur sm:left-3 sm:top-3 sm:text-[9px]">{product.tags?.some((tag) => tag.toLowerCase() === "limited-drop") ? "Limited drop" : product.newArrival ? "New arrival" : "Muse pick"}</span>
                       <span className="absolute bottom-3 right-3 grid h-9 w-9 translate-y-2 place-items-center rounded-full bg-[#fffdf8]/95 text-[#173a2a] opacity-0 shadow-md transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"><ArrowUpRight className="h-4 w-4" /></span>
                     </div>

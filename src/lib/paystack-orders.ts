@@ -102,9 +102,10 @@ export async function confirmPaystackOrder(reference: string) {
     },
   );
   if (paidOrder.modifiedCount) {
+    let sent = false;
     try {
       const trackingAccessUrl = await createGuestOrderTrackingLink(orderId);
-      await sendOrderStatusEmail({
+      sent = await sendOrderStatusEmail({
         to: String(order.email),
         name: typeof order.customerName === "string" ? order.customerName : undefined,
         orderId,
@@ -115,6 +116,15 @@ export async function confirmPaystackOrder(reference: string) {
       });
     } catch (error) {
       console.error("Order processing email preparation failed:", error);
+    }
+    if (!sent) console.error("Payment receipt email was not delivered for order", orderId);
+    try {
+      await orders.updateOne(
+        { _id: order._id },
+        { $set: { lastEmail: { status: "processing", sent, at: new Date() } } },
+      );
+    } catch (error) {
+      console.error("Could not record receipt email result:", error);
     }
   }
   return { ok: true as const, orderId };

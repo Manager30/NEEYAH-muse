@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import SafeImage from "@/components/SafeImage";
 
 export default function CategoryCard({
   title,
@@ -25,7 +25,7 @@ export default function CategoryCard({
       >
         <div className="relative aspect-[1.18] w-full overflow-hidden bg-[#ebe7df]">
           {image ? (
-            <Image
+            <SafeImage
               src={image}
               alt={title}
               fill

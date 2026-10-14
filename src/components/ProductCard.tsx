@@ -1,10 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/data";
 import AddToCartButton from "./AddToCartButton";
+import SafeImage from "./SafeImage";
 
 function formatNaira(price: number) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(price);
@@ -15,8 +15,8 @@ export default function ProductCard({ product, compact = false }: { product: Pro
     <motion.article whileHover={{ y: -5 }} className={`group overflow-hidden bg-white ${compact ? "rounded-2xl p-2" : "rounded-3xl border border-zinc-200 shadow-sm transition hover:shadow-lg"}`}>
       <Link href={`/products/${product.slug}`} className="block">
         <div className={`relative overflow-hidden bg-zinc-100 ${compact ? "aspect-4/3 rounded-xl" : "aspect-4/5"}`}>
-          <Image
-            src={product.images?.[0] ?? "/images/placeholder.svg"}
+          <SafeImage
+            src={product.images?.[0]}
             alt={product.name}
             fill
             sizes={compact ? "(max-width: 768px) 50vw, 25vw" : "(max-width: 768px) 100vw, 33vw"}

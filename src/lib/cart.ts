@@ -19,6 +19,7 @@ type CartStore = {
     variant?: CartItem["variant"],
   ) => void;
   removeItem: (id: string) => void;
+  removeProducts: (productIds: string[]) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
   total: () => number;
@@ -68,6 +69,10 @@ export const useCart = create<CartStore>()(
         }),
       removeItem: (id) =>
         set((state) => ({ items: state.items.filter((i) => i.id !== id) })),
+      removeProducts: (productIds) =>
+        set((state) => ({
+          items: state.items.filter((i) => !productIds.includes(i.product.id)),
+        })),
       updateQuantity: (id, quantity) =>
         set((state) => ({
           items: state.items.map((item) => {

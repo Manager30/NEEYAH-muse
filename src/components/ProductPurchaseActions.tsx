@@ -12,8 +12,10 @@ export default function ProductPurchaseActions({ product }: { product: Product }
   const [message, setMessage] = useState("");
   const variants = product.variants ?? [];
   const selected = variants.find((item) => item.id === variantId);
-  const stock = selected?.stock ?? product.stock ?? 0;
   const needsChoice = variants.length > 0;
+  const stock = needsChoice
+    ? selected?.stock ?? variants.reduce((sum, item) => sum + item.stock, 0)
+    : product.stock ?? 0;
 
   function add(goToCheckout: boolean) {
     if (needsChoice && !selected) {
